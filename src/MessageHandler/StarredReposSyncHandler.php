@@ -14,6 +14,7 @@ use App\Repository\UserRepository;
 use Doctrine\ORM\EntityManager;
 use Doctrine\Persistence\ManagerRegistry;
 use Github\Client;
+use Github\Exception\ApiLimitExceedException;
 use Github\Exception\RuntimeException;
 use Github\ResultPager;
 use Predis\ClientInterface as RedisClientInterface;
@@ -47,7 +48,7 @@ class StarredReposSyncHandler
         if (null === $this->client) {
             $this->logger->error('No client provided');
 
-            return false;
+            $this->deferSync();
         }
 
         $userId = $message->getUserId();
@@ -71,9 +72,9 @@ class StarredReposSyncHandler
         $this->logger->info('[' . $rateLimit . '] Check <info>' . $user->getUsername() . '</info> … ');
 
         if (0 === $rateLimit || false === $rateLimit) {
-            $this->logger->warning('RateLimit reached, stopping.');
+            $this->logger->warning('RateLimit reached, deferring sync.');
 
-            return false;
+            $this->deferSync();
         }
 
         // this shouldn't be catched so the worker will die when an exception is thrown
@@ -111,6 +112,8 @@ class StarredReposSyncHandler
 
         try {
             $starredRepos = $pager->fetch($githubUserApi, 'starred', [$user->getUsername(), 1, 100]);
+        } catch (ApiLimitExceedException $e) {
+            $this->deferSync($e);
         } catch (\Exception $e) {
             $this->logger->warning('(starred) <error>' . $e->getMessage() . '</error>', ['user_id' => $user->getId(), 'user' => $user->getUsername()]);
 
@@ -120,6 +123,8 @@ class StarredReposSyncHandler
 
             try {
                 $starredRepos = $pager->fetch($githubUserApi, 'starred', [$user->getUsername(), 1, 100]);
+            } catch (ApiLimitExceedException $e) {
+                $this->deferSync($e);
             } catch (\Exception $e) {
                 $this->logger->warning('(starred) <error>' . $e->getMessage() . '</error>', ['user_id' => $user->getId(), 'user' => $user->getUsername()]);
 
@@ -166,8 +171,10 @@ class StarredReposSyncHandler
 
             try {
                 $starredRepos = $pager->fetchNext();
+            } catch (ApiLimitExceedException $e) {
+                $this->deferSync($e);
             } catch (RuntimeException) {
-                // api limit is reached or whatever other error, we'll try next time
+                // Other API errors will be retried on the next scheduled sync.
                 return null;
             }
         } while (!empty($starredRepos));
@@ -200,6 +207,8 @@ class StarredReposSyncHandler
     {
         try {
             $account = $api->showById($user->getId());
+        } catch (ApiLimitExceedException $e) {
+            $this->deferSync($e);
         } catch (\Exception $e) {
             $this->logger->warning('(user/id) <error>' . $e->getMessage() . '</error>', ['user_id' => $user->getId(), 'user' => $user->getUsername()]);
 
