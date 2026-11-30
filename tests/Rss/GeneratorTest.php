@@ -8,6 +8,22 @@ use PHPUnit\Framework\TestCase;
 
 class GeneratorTest extends TestCase
 {
+    public function testEmptyFeedUsesCurrentBuildDate(): void
+    {
+        $user = new User();
+        $user->setUsername('bob');
+        $before = new \DateTimeImmutable();
+
+        $channel = new Generator()->generate($user, [], 'https://bandito.re/bob.atom');
+
+        $after = new \DateTimeImmutable();
+        $this->assertSame([], $channel->getItems());
+        $this->assertNotNull($channel->getLastBuildDate());
+        $this->assertGreaterThanOrEqual($before, $channel->getLastBuildDate());
+        $this->assertLessThanOrEqual($after, $channel->getLastBuildDate());
+        $this->assertSame('https://bandito.re/bob.atom', $channel->getLink());
+    }
+
     public function test(): void
     {
         $user = new User();

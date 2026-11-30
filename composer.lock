@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "dc0e449aaf41c55082895af8115c754f",
+    "content-hash": "dd51c41f8779ad28edd87ec6ffb0cd07",
     "packages": [
         {
             "name": "brick/math",
@@ -2187,66 +2187,6 @@
                 "source": "https://github.com/thephpleague/oauth2-github/tree/3.1.1"
             },
             "time": "2024-09-03T10:42:10+00:00"
-        },
-        {
-            "name": "marcw/rss-writer",
-            "version": "dev-fix/symfony-6",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/j0k3r/rss-writer.git",
-                "reference": "83bdbba6907596fdd6a7473b3b5dbfe4c8cc7fc8"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/j0k3r/rss-writer/zipball/83bdbba6907596fdd6a7473b3b5dbfe4c8cc7fc8",
-                "reference": "83bdbba6907596fdd6a7473b3b5dbfe4c8cc7fc8",
-                "shasum": ""
-            },
-            "require": {
-                "ext-xmlwriter": "*"
-            },
-            "require-dev": {
-                "phpunit/phpunit": "*",
-                "symfony/http-foundation": "^6.4",
-                "symfony/validator": "^6.4",
-                "symfony/var-dumper": "^6.4"
-            },
-            "suggest": {
-                "symfony/http-foundation": "Enable streaming RSS response",
-                "symfony/validator": ""
-            },
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "MarcW\\RssWriter\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "Tests\\MarcW\\RssWriter\\": "tests/"
-                }
-            },
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Marc Weistroff",
-                    "email": "marc@weistroff.net"
-                }
-            ],
-            "description": "A simple yet powerful RSS2 feed writer with RSS extensions support (like iTunes podcast tags)",
-            "keywords": [
-                "feed",
-                "podcast",
-                "podcasting",
-                "rss",
-                "rss2"
-            ],
-            "support": {
-                "source": "https://github.com/j0k3r/rss-writer/tree/fix/symfony-6"
-            },
-            "time": "2025-09-29T14:12:48+00:00"
         },
         {
             "name": "monolog/monolog",
@@ -13214,13 +13154,12 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {
-        "marcw/rss-writer": 20
-    },
+    "stability-flags": {},
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=8.4"
+        "php": ">=8.4",
+        "ext-xmlwriter": "*"
     },
     "platform-dev": {},
     "plugin-api-version": "2.11.0"

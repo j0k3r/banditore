@@ -1,0 +1,61 @@
+<?xml version="1.0"?>
+<rss xmlns:webfeeds="http://webfeeds.org/rss/1.0" xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
+    <channel>
+        <title><![CDATA[New releases from starred repo of alice & bob <é> 🚀]]></title>
+        <link>https://bandito.re/example.atom?a=1&amp;b=2</link>
+        <description><![CDATA[Here are all the new releases from all repos starred by alice & bob <é> 🚀]]></description>
+        <language>en</language>
+        <copyright><![CDATA[(c) 2024 banditore]]></copyright>
+        <lastBuildDate>Thu, 29 Feb 2024 12:34:56 +0200</lastBuildDate>
+        <generator><![CDATA[banditore]]></generator>
+        <atom:link href="https://bandito.re/example.atom?a=1&amp;b=2" rel="self" type="application/rss+xml"/>
+        <atom:link href="http://pubsubhubbub.appspot.com/" rel="hub"/>
+        <webfeeds:logo>https://example.org/avatar.png?size=140&amp;v=2</webfeeds:logo>
+        <webfeeds:icon>https://example.org/avatar.png?size=140&amp;v=2</webfeeds:icon>
+        <webfeeds:accentColor>10556B</webfeeds:accentColor>
+        <item>
+            <title><![CDATA[acme/project release/v2.0+rc 1]]></title>
+            <link>https://github.com/acme/project/releases/release%2Fv2.0%2Brc+1</link>
+            <description><![CDATA[<table>
+               <tr>
+                  <td>
+                     <a href="https://github.com/acme/project">
+                        <img src="https://example.org/avatar.png?v=1&amp;s=140" alt="acme/project" title="acme/project" />
+                     </a>
+                  </td>
+                  <td>
+                     <b><a href="https://github.com/acme/project">acme/project</a></b>
+                     (<a href="https://example.org/?a=1&b=2">https://example.org/?a=1&b=2</a>)<br/>
+                     Un projet <b>utile</b> & Unicode : été 🚀<br/>
+                     <p>#C++</p>
+                  </td>
+               </tr>
+            </table>
+            <hr/><h2>What’s new?</h2><p>A &amp; B, <code>&lt;tag&gt;</code></p>]]></description>
+            <guid><![CDATA[https://github.com/acme/project/releases/release%2Fv2.0%2Brc+1]]></guid>
+            <pubDate>Thu, 29 Feb 2024 12:34:56 +0200</pubDate>
+        </item>
+        <item>
+            <title><![CDATA[other/repo v1.0.0-beta.1]]></title>
+            <link>https://github.com/other/repo/releases/v1.0.0-beta.1</link>
+            <description><![CDATA[<table>
+               <tr>
+                  <td>
+                     <a href="https://github.com/other/repo">
+                        <img src="https://example.org/avatar.png?v=1&amp;s=140" alt="other/repo" title="other/repo" />
+                     </a>
+                  </td>
+                  <td>
+                     <b><a href="https://github.com/other/repo">other/repo</a></b>
+                     <br/>
+                     <br/>
+                     
+                  </td>
+               </tr>
+            </table>
+            <hr/>]]></description>
+            <guid><![CDATA[https://github.com/other/repo/releases/v1.0.0-beta.1]]></guid>
+            <pubDate>Wed, 28 Feb 2024 01:02:03 -0500</pubDate>
+        </item>
+    </channel>
+</rss>

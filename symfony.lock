@@ -167,9 +167,6 @@
     "league/oauth2-github": {
         "version": "2.0.0"
     },
-    "marcw/rss-writer": {
-        "version": "0.4.0"
-    },
     "monolog/monolog": {
         "version": "1.25.3"
     },

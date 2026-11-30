@@ -15,6 +15,7 @@
     },
     "require": {
         "php": ">=8.4",
+        "ext-xmlwriter": "*",
         "cache/adapter-common": "^3.0",
         "cache/tag-interop": "^2.0",
         "doctrine/doctrine-bundle": "^3.4",
@@ -25,7 +26,6 @@
         "knpuniversity/oauth2-client-bundle": "^2.1",
         "laminas/laminas-code": "^4.5",
         "league/oauth2-github": "^3.0",
-        "marcw/rss-writer": "dev-fix/symfony-6",
         "php-http/guzzle7-adapter": "^1.1",
         "predis/predis": "^3.2",
         "ramsey/uuid": "^4.0",
@@ -90,12 +90,6 @@
             "php-http/discovery": true
         }
     },
-    "repositories": [
-        {
-            "type": "vcs",
-            "url": "https://github.com/j0k3r/rss-writer"
-        }
-    ],
     "extra": {
         "symfony": {
             "allow-contrib": true,

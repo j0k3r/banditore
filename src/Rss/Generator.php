@@ -3,11 +3,11 @@
 namespace App\Rss;
 
 use App\Entity\User;
+use App\Rss\Writer\Extension\Atom\AtomLink;
+use App\Rss\Writer\Extension\Core\Channel;
+use App\Rss\Writer\Extension\Core\Guid;
+use App\Rss\Writer\Extension\Core\Item;
 use App\Webfeeds\Webfeeds;
-use MarcW\RssWriter\Extension\Atom\AtomLink;
-use MarcW\RssWriter\Extension\Core\Channel;
-use MarcW\RssWriter\Extension\Core\Guid;
-use MarcW\RssWriter\Extension\Core\Item;
 
 /**
  * Generate the RSS for a user.
