@@ -21,6 +21,7 @@ services:
         exclude:
             - '../src/DependencyInjection/'
             - '../src/Kernel.php'
+            - '../src/Rss/Writer/'
 
     # controllers are imported separately to make sure services can be injected
     # as action arguments even if you don't extend any base controller class
@@ -53,10 +54,6 @@ services:
         arguments:
             $transport: "@messenger.transport.sync_versions"
 
-    App\Webfeeds\WebfeedsWriter:
-        tags:
-            - { name: marcw_rss_writer.extension.writer }
-
     # lazy consumer
     # to avoid triggering Github Client Discovery
     # which will make a doctrine query on Travis because the default limit to Github will be reached
@@ -84,20 +81,18 @@ services:
         arguments:
             $client: '@banditore.client.github_http'
 
-    # feed stuff
-    banditore.writer.rss:
-        class: MarcW\RssWriter\RssWriter
+    # Preserve writer order: it determines the XML namespace order.
+    App\Rss\Writer\RssWriter:
         arguments:
-            - ~
-            -
-                core: "@marcw_rss_writer.writer.core"
-                webfeeds: "@App\\Webfeeds\\WebfeedsWriter"
-                atom: "@marcw_rss_writer.writer.atom"
-            - true
-            - "    "
+            $writers:
+                - '@App\Rss\Writer\Extension\Core\CoreWriter'
+                - '@App\Webfeeds\WebfeedsWriter'
+                - '@App\Rss\Writer\Extension\Atom\AtomWriter'
+            $indent: true
+            $indentString: '    '
 
-    # force this service to be injected at first instead of the default one (from marcw)
-    MarcW\RssWriter\RssWriter: '@banditore.writer.rss'
+    App\Rss\Writer\Extension\Core\CoreWriter: ~
+    App\Rss\Writer\Extension\Atom\AtomWriter: ~
 
     App\Pagination\Paginator:
         arguments:
@@ -113,17 +108,3 @@ services:
 
     Github\Client:
         alias: banditore.client.github
-
-    # bundle not using recipe OR not compatible with Symfony > 3
-    marcw_rss_writer.rss_writer:
-        class: MarcW\RssWriter\RssWriter
-
-    marcw_rss_writer.writer.core:
-        class: MarcW\RssWriter\Extension\Core\CoreWriter
-        tags:
-            - { name: marcw_rss_writer.extension.writer }
-
-    marcw_rss_writer.writer.atom:
-        class: MarcW\RssWriter\Extension\Atom\AtomWriter
-        tags:
-            - { name: marcw_rss_writer.extension.writer }

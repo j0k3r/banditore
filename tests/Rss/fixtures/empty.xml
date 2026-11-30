@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<rss xmlns:webfeeds="http://webfeeds.org/rss/1.0" xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
+    <channel>
+        <title><![CDATA[New releases from starred repo of alice & bob <é> 🚀]]></title>
+        <link>https://bandito.re/example.atom?a=1&amp;b=2</link>
+        <description><![CDATA[Here are all the new releases from all repos starred by alice & bob <é> 🚀]]></description>
+        <language>en</language>
+        <copyright><![CDATA[(c) 2024 banditore]]></copyright>
+        <lastBuildDate>Thu, 29 Feb 2024 12:34:56 +0200</lastBuildDate>
+        <generator><![CDATA[banditore]]></generator>
+        <atom:link href="https://bandito.re/example.atom?a=1&amp;b=2" rel="self" type="application/rss+xml"/>
+        <atom:link href="http://pubsubhubbub.appspot.com/" rel="hub"/>
+        <webfeeds:logo>https://example.org/avatar.png?size=140&amp;v=2</webfeeds:logo>
+        <webfeeds:icon>https://example.org/avatar.png?size=140&amp;v=2</webfeeds:icon>
+        <webfeeds:accentColor>10556B</webfeeds:accentColor>
+    </channel>
+</rss>

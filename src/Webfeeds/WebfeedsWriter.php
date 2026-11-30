@@ -2,8 +2,8 @@
 
 namespace App\Webfeeds;
 
-use MarcW\RssWriter\RssWriter;
-use MarcW\RssWriter\WriterRegistererInterface;
+use App\Rss\Writer\RssWriter;
+use App\Rss\Writer\WriterRegistererInterface;
 
 /**
  * WebfeedsWriter.

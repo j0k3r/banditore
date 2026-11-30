@@ -1,0 +1,37 @@
+<?xml version="1.0"?>
+<rss xmlns:webfeeds="http://webfeeds.org/rss/1.0" xmlns:atom="http://www.w3.org/2005/Atom" version="2.0">
+    <channel>
+        <title><![CDATA[New releases from starred repo of alice & bob <é> 🚀]]></title>
+        <link>https://bandito.re/example.atom?a=1&amp;b=2</link>
+        <description><![CDATA[Here are all the new releases from all repos starred by alice & bob <é> 🚀]]></description>
+        <language>en</language>
+        <copyright><![CDATA[(c) 2024 banditore]]></copyright>
+        <lastBuildDate>Thu, 29 Feb 2024 12:34:56 +0200</lastBuildDate>
+        <generator><![CDATA[banditore]]></generator>
+        <atom:link href="https://bandito.re/example.atom?a=1&amp;b=2" rel="self" type="application/rss+xml"/>
+        <atom:link href="http://pubsubhubbub.appspot.com/" rel="hub"/>
+        <webfeeds:accentColor>10556B</webfeeds:accentColor>
+        <item>
+            <title><![CDATA[acme/project v1.0.0]]></title>
+            <link>https://github.com/acme/project/releases/v1.0.0</link>
+            <description><![CDATA[<table>
+               <tr>
+                  <td>
+                     <a href="https://github.com/acme/project">
+                        <img src="https://example.org/avatar.png?v=1&amp;s=140" alt="acme/project" title="acme/project" />
+                     </a>
+                  </td>
+                  <td>
+                     <b><a href="https://github.com/acme/project">acme/project</a></b>
+                     <br/>
+                     <br/>
+                     
+                  </td>
+               </tr>
+            </table>
+            <hr/>]]></description>
+            <guid><![CDATA[https://github.com/acme/project/releases/v1.0.0]]></guid>
+            <pubDate>Thu, 29 Feb 2024 12:34:56 +0200</pubDate>
+        </item>
+    </channel>
+</rss>
