@@ -17,7 +17,7 @@ class PredisCachePool extends AbstractCachePool
     {
     }
 
-    protected function fetchObjectFromCache($key): array
+    protected function fetchObjectFromCache(string $key): array
     {
         $value = $this->cache->get($this->getHierarchyKey($key));
         if (!$value) {
@@ -37,7 +37,7 @@ class PredisCachePool extends AbstractCachePool
         return 'OK' === $this->cache->flushdb()->getPayload();
     }
 
-    protected function clearOneObjectFromCache($key): bool
+    protected function clearOneObjectFromCache(string $key): bool
     {
         $path = null;
         $keyString = $this->getHierarchyKey($key, $path);
@@ -49,14 +49,14 @@ class PredisCachePool extends AbstractCachePool
         return $this->cache->del($keyString) >= 0;
     }
 
-    protected function storeItemInCache(PhpCacheItem $item, $ttl): bool
+    protected function storeItemInCache(PhpCacheItem $item, ?int $ttl): bool
     {
         if ($ttl < 0) {
             return false;
         }
 
         $key = $this->getHierarchyKey($item->getKey());
-        $data = serialize([true, $item->get(), $item->getTags(), $item->getExpirationTimestamp()]);
+        $data = serialize([true, $item->get(), $item->getTagVersions(), $item->getExpirationTimestamp()]);
 
         if (null === $ttl || 0 === $ttl) {
             return 'OK' === $this->cache->set($key, $data)->getPayload();
@@ -70,23 +70,23 @@ class PredisCachePool extends AbstractCachePool
         return $this->cache->get($key);
     }
 
-    protected function appendListItem($name, $value): void
+    protected function appendListItem(string $name, string $value): bool
     {
-        $this->cache->lpush($name, $value);
+        return $this->cache->lpush($name, $value) > 0;
     }
 
-    protected function getList($name): array
+    protected function getList(string $name): array
     {
         return $this->cache->lrange($name, 0, -1);
     }
 
-    protected function removeList($name): bool
+    protected function removeList(string $name): bool
     {
-        return $this->cache->del($name);
+        return $this->cache->del($name) >= 0;
     }
 
-    protected function removeListItem($name, $key): int
+    protected function removeListItem(string $name, string $key): bool
     {
-        return $this->cache->lrem($name, 0, $key);
+        return $this->cache->lrem($name, 0, $key) >= 0;
     }
 }
