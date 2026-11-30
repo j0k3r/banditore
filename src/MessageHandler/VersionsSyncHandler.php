@@ -4,6 +4,7 @@ namespace App\MessageHandler;
 
 use App\Entity\Repo;
 use App\Entity\Version;
+use App\Github\RateLimitClient;
 use App\Github\RateLimitTrait;
 use App\Message\VersionsSync;
 use App\PubSubHubbub\Publisher;
@@ -28,7 +29,7 @@ class VersionsSyncHandler
     /**
      * Client parameter can be null when no available client were found by the Github Client Discovery.
      */
-    public function __construct(private ManagerRegistry $doctrine, private RepoRepository $repoRepository, private VersionRepository $versionRepository, private Publisher $pubsubhubbub, private ?Client $client, private LoggerInterface $logger)
+    public function __construct(private ManagerRegistry $doctrine, private RepoRepository $repoRepository, private VersionRepository $versionRepository, private Publisher $pubsubhubbub, private ?Client $client, private LoggerInterface $logger, private ?RateLimitClient $rateLimitClient = null)
     {
     }
 
@@ -54,7 +55,7 @@ class VersionsSyncHandler
 
         $this->logger->info('Consume banditore.sync_versions message', ['repo' => $repo->getFullName()]);
 
-        $rateLimit = $this->getRateLimits($this->client, $this->logger);
+        $rateLimit = $this->rateLimitClient?->getRecentRemaining() ?? $this->getRateLimits($this->client, $this->logger);
 
         $this->logger->info('[' . $rateLimit . '] Check <info>' . $repo->getFullName() . '</info> … ');
 
@@ -72,7 +73,7 @@ class VersionsSyncHandler
             $this->pubsubhubbub->pingHub([$repoId]);
         }
 
-        $this->logger->notice('[' . $this->getRateLimits($this->client, $this->logger) . '] <comment>' . $nbVersions . '</comment> new versions for <info>' . $repo->getFullName() . '</info>');
+        $this->logger->notice('<comment>' . $nbVersions . '</comment> new versions for <info>' . $repo->getFullName() . '</info>');
 
         return true;
     }
@@ -100,25 +101,13 @@ class VersionsSyncHandler
 
         [$username, $repoName] = explode('/', $repo->getFullName());
 
-        // this is a simple call to retrieve at least one tag from the selected repo
-        // using git/refs/tags when repo has no tag throws a 404 which can't be cached
-        // this query return an empty array when repo has no tag and it can be cached
-        try {
-            $tags = $githubRepoApi->tags($username, $repoName, ['per_page' => 1, 'page' => 1]);
-        } catch (\Exception $e) {
-            $this->logger->warning('(repo/tags) <error>' . $e->getMessage() . '</error>');
-
-            // repo not found OR access blocked? Ignore it in future loops
-            if (404 === $e->getCode() || 451 === $e->getCode()) {
-                $repo->setRemovedAt(new \DateTime());
-                $em->persist($repo);
+        // Existing versions let us skip the tag probe on the normal path.
+        $hasVersions = $this->versionRepository->hasVersions($repo->getId());
+        if (!$hasVersions) {
+            $hasTags = $this->hasTags($repo, $githubRepoApi, $em);
+            if (true !== $hasTags) {
+                return false === $hasTags ? 0 : null;
             }
-
-            return null;
-        }
-
-        if (empty($tags)) {
-            return $newVersion;
         }
 
         // use git/refs/tags because tags aren't order by date creation (so we retrieve ALL tags every time …)
@@ -128,6 +117,14 @@ class VersionsSyncHandler
 
             $tags = $githubGitApi->tags()->all($username, $repoName);
         } catch (\Exception $e) {
+            // A 404 can mean all tags were deleted, not that the repository disappeared.
+            if ($hasVersions && (404 === $e->getCode() || 451 === $e->getCode())) {
+                $hasTags = $this->hasTags($repo, $githubRepoApi, $em);
+                if (true !== $hasTags) {
+                    return false === $hasTags ? 0 : null;
+                }
+            }
+
             $this->logger->warning('(git/refs/tags) <error>' . $e->getMessage() . '</error>');
 
             return null;
@@ -238,6 +235,31 @@ class VersionsSyncHandler
         $em->flush();
 
         return $newVersion;
+    }
+
+    /**
+     * The tag-list endpoint returns a cacheable empty array when there are no tags,
+     * unlike git/refs/tags, whose 404 is ambiguous.
+     */
+    private function hasTags(Repo $repo, \Github\Api\Repo $githubRepoApi, EntityManager $em): ?bool
+    {
+        [$username, $repoName] = explode('/', $repo->getFullName());
+
+        try {
+            $tags = $githubRepoApi->tags($username, $repoName, ['per_page' => 1, 'page' => 1]);
+
+            return !empty($tags);
+        } catch (\Exception $e) {
+            $this->logger->warning('(repo/tags) <error>' . $e->getMessage() . '</error>');
+
+            if (404 === $e->getCode() || 451 === $e->getCode()) {
+                $repo->setRemovedAt(new \DateTime());
+                $em->persist($repo);
+                $em->flush();
+            }
+
+            return null;
+        }
     }
 
     /**
