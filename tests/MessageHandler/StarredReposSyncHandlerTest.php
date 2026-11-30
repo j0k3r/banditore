@@ -5,6 +5,7 @@ namespace App\Tests\MessageHandler;
 use App\Entity\Repo;
 use App\Entity\Star;
 use App\Entity\User;
+use App\Github\RateLimitClient;
 use App\Message\StarredReposSync;
 use App\MessageHandler\StarredReposSyncHandler;
 use App\Repository\RepoRepository;
@@ -17,12 +18,16 @@ use Github\HttpClient\Builder;
 use GuzzleHttp\Client;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
 use Http\Adapter\Guzzle7\Client as Guzzle7Client;
 use Monolog\Handler\TestHandler;
 use Monolog\Logger;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use Symfony\Component\Clock\MockClock;
 
 class StarredReposSyncHandlerTest extends WebTestCase
 {
@@ -62,7 +67,7 @@ class StarredReposSyncHandlerTest extends WebTestCase
             $redisClient
         );
 
-        $handler->__invoke(new StarredReposSync(123));
+        $this->assertFalse($handler->__invoke(new StarredReposSync(123)));
     }
 
     public function testProcessSuccessfulMessage(): void
@@ -127,12 +132,6 @@ class StarredReposSyncHandlerTest extends WebTestCase
                     'avatar_url' => 'http://avatar.api/banditore.jpg',
                 ],
             ]]),
-            // /rate_limit
-            $this->getOKResponse(['resources' => ['core' => ['reset' => time() + 1000, 'limit' => 200, 'remaining' => 10]]]),
-            // third /user/starred will return empty response which means, we reached the last page
-            $this->getOKResponse([]),
-            // /rate_limit
-            $this->getOKResponse(['resources' => ['core' => ['reset' => time() + 1000, 'limit' => 200, 'remaining' => 10]]]),
         ]);
 
         $githubClient = $this->getMockClient($responses);
@@ -157,7 +156,8 @@ class StarredReposSyncHandlerTest extends WebTestCase
             $redisClient
         );
 
-        $handler->__invoke(new StarredReposSync(123));
+        $this->assertTrue($handler->__invoke(new StarredReposSync(123)));
+        $this->assertCount(0, $responses);
 
         $records = $logHandler->getRecords();
 
@@ -165,10 +165,22 @@ class StarredReposSyncHandlerTest extends WebTestCase
         $this->assertSame('[10] Check <info>bob</info> … ', $records[1]['message']);
         $this->assertSame('    sync 1 starred repos', $records[2]['message']);
         $this->assertSame('Removed stars: 1', $records[3]['message']);
-        $this->assertSame('[10] Synced repos: 1', $records[4]['message']);
+        $this->assertSame('Synced repos: 1', $records[4]['message']);
     }
 
-    public function testUserRemovedFromGitHub(): void
+    public static function unavailableUsers(): iterable
+    {
+        yield 'both endpoints return 404' => [404, 404, true];
+        yield 'ID lookup fails with 500' => [404, 500, false];
+        yield 'ID lookup fails with 403' => [404, 403, false];
+        yield 'ID lookup is rate limited' => [404, 429, false];
+        yield 'starred endpoint fails with 500' => [500, null, false];
+        yield 'starred endpoint fails with 403' => [403, null, false];
+        yield 'starred endpoint is rate limited' => [429, null, false];
+    }
+
+    #[DataProvider('unavailableUsers')]
+    public function testUserRemovedFromGitHub(int $starredStatus, ?int $lookupStatus, bool $removed): void
     {
         $em = $this->createMock(EntityManager::class);
         $em->expects($this->once())
@@ -205,8 +217,9 @@ class StarredReposSyncHandlerTest extends WebTestCase
         $responses = new MockHandler([
             // /rate_limit
             $this->getOKResponse(['resources' => ['core' => ['reset' => time() + 1000, 'limit' => 200, 'remaining' => 10]]]),
-            // first /user/starred
-            new Response(404, ['Content-Type' => 'application/json']),
+            // first /users/bob/starred
+            new Response($starredStatus, ['Content-Type' => 'application/json']),
+            ...(null === $lookupStatus ? [] : [new Response($lookupStatus, ['Content-Type' => 'application/json'])]),
         ]);
 
         $githubClient = $this->getMockClient($responses);
@@ -231,7 +244,10 @@ class StarredReposSyncHandlerTest extends WebTestCase
             $redisClient
         );
 
-        $handler->__invoke(new StarredReposSync(123));
+        $em->expects($removed ? $this->once() : $this->never())->method('persist')->with($user);
+        $em->expects($removed ? $this->once() : $this->never())->method('flush');
+        $this->assertTrue($handler->__invoke(new StarredReposSync(123)));
+        $this->assertCount(0, $responses);
 
         $records = $logHandler->getRecords();
 
@@ -239,7 +255,7 @@ class StarredReposSyncHandlerTest extends WebTestCase
         $this->assertSame('[10] Check <info>bob</info> … ', $records[1]['message']);
         $this->assertStringContainsString('(starred) <error>', $records[2]['message']);
 
-        $this->assertNotNull($user->getRemovedAt());
+        $this->assertSame($removed, null !== $user->getRemovedAt());
     }
 
     public function testProcessUnexpectedError(): void
@@ -298,12 +314,6 @@ class StarredReposSyncHandlerTest extends WebTestCase
                     'avatar_url' => 'http://avatar.api/banditore.jpg',
                 ],
             ]]),
-            // /rate_limit
-            $this->getOKResponse(['resources' => ['core' => ['reset' => time() + 1000, 'limit' => 200, 'remaining' => 10]]]),
-            // second /user/starred will return empty response which means, we reached the last page
-            $this->getOKResponse([]),
-            // /rate_limit
-            $this->getOKResponse(['resources' => ['core' => ['reset' => time() + 1000, 'limit' => 200, 'remaining' => 10]]]),
         ]);
 
         $githubClient = $this->getMockClient($responses);
@@ -391,12 +401,6 @@ class StarredReposSyncHandlerTest extends WebTestCase
                     'avatar_url' => 'http://avatar.api/banditore.jpg',
                 ],
             ]]),
-            // /rate_limit
-            $this->getOKResponse(['resources' => ['core' => ['reset' => time() + 1000, 'limit' => 200, 'remaining' => 10]]]),
-            // second /user/starred will return empty response which means, we reached the last page
-            $this->getOKResponse([]),
-            // /rate_limit
-            $this->getOKResponse(['resources' => ['core' => ['reset' => time() + 1000, 'limit' => 200, 'remaining' => 10]]]),
         ]);
 
         $githubClient = $this->getMockClient($responses);
@@ -428,7 +432,7 @@ class StarredReposSyncHandlerTest extends WebTestCase
         $this->assertSame('Consume banditore.sync_starred_repos message', $records[0]['message']);
         $this->assertSame('[10] Check <info>bob</info> … ', $records[1]['message']);
         $this->assertSame('    sync 1 starred repos', $records[2]['message']);
-        $this->assertSame('[10] Synced repos: 1', $records[3]['message']);
+        $this->assertSame('Synced repos: 1', $records[3]['message']);
     }
 
     public function testProcessWithBadClient(): void
@@ -470,7 +474,7 @@ class StarredReposSyncHandlerTest extends WebTestCase
             $redisClient
         );
 
-        $handler->__invoke(new StarredReposSync(123));
+        $this->assertFalse($handler->__invoke(new StarredReposSync(123)));
 
         $records = $logHandler->getRecords();
 
@@ -539,13 +543,275 @@ class StarredReposSyncHandlerTest extends WebTestCase
             $redisClient
         );
 
-        $handler->__invoke(new StarredReposSync(123));
+        $this->assertFalse($handler->__invoke(new StarredReposSync(123)));
 
         $records = $logHandler->getRecords();
 
         $this->assertSame('Consume banditore.sync_starred_repos message', $records[0]['message']);
         $this->assertSame('[0] Check <info>bob</info> … ', $records[1]['message']);
         $this->assertSame('RateLimit reached, stopping.', $records[2]['message']);
+    }
+
+    public static function recentQuotaCases(): iterable
+    {
+        yield 'fresh headers avoid quota endpoint' => [5000, 0, false, true];
+        yield 'exhausted headers block syncing' => [0, 0, false, false];
+        yield 'low quota is checked explicitly' => [199, 0, true, false];
+        yield 'expired quota is checked explicitly' => [5000, 30, true, false];
+        yield 'missing headers require explicit check' => [null, 0, true, false];
+    }
+
+    #[DataProvider('recentQuotaCases')]
+    public function testRecentQuotaPreservesTheInitialGuard(?int $remaining, int $elapsed, bool $fallback, bool $allowed): void
+    {
+        $clock = new MockClock('2026-11-20T13:00:00Z');
+        $responses = new MockHandler([
+            new Response(200, [
+                'X-RateLimit-Resource' => 'core',
+                'X-RateLimit-Remaining' => null === $remaining ? '' : (string) $remaining,
+                'X-RateLimit-Reset' => (string) ($clock->now()->getTimestamp() + 3600),
+            ]),
+            ...($fallback ? [$this->getOKResponse(['resources' => ['core' => ['reset' => $clock->now()->getTimestamp() + 3600, 'limit' => 5000, 'remaining' => 0]]])] : []),
+            ...($allowed ? [$this->getOKResponse([])] : []),
+        ]);
+        $trackedClient = new RateLimitClient(new Guzzle7Client(new Client(['handler' => $responses])), $clock);
+        $githubClient = new GithubClient(new Builder($trackedClient));
+        $trackedClient->sendRequest(new Request('GET', 'https://api.github.com/rate_limit'));
+        $clock->sleep($elapsed);
+        $user = new User();
+        $user->setId(123);
+        $user->setUsername('bob');
+        $userRepository = $this->createStub(UserRepository::class);
+        $userRepository->method('find')->willReturn($user);
+        $em = $this->createStub(EntityManager::class);
+        $em->method('isOpen')->willReturn(true);
+        $doctrine = $this->createMock(Registry::class);
+        $doctrine->expects($allowed ? $this->once() : $this->never())->method('getManager')->willReturn($em);
+        $starRepository = $this->createStub(StarRepository::class);
+        $starRepository->method('findAllByUser')->willReturn([]);
+        $handler = new StarredReposSyncHandler($doctrine, $userRepository, $starRepository, $this->createStub(RepoRepository::class), $githubClient, new NullLogger(), $this->createStub(\Predis\Client::class), $trackedClient);
+
+        $this->assertSame($allowed, $handler(new StarredReposSync(123)));
+        $this->assertCount(0, $responses);
+    }
+
+    public static function accountRecoveries(): iterable
+    {
+        yield 'renamed account' => [['id' => 123, 'login' => 'new-bob'], 200, true];
+        yield 'renamed account but stars still return 404' => [['id' => 123, 'login' => 'new-bob'], 404, true];
+        yield 'renamed account but stars return 500' => [['id' => 123, 'login' => 'new-bob'], 500, true];
+        yield 'same login is not retried or disabled' => [['id' => 123, 'login' => 'bob'], null, false];
+        yield 'mismatched ID is ignored' => [['id' => 456, 'login' => 'new-bob'], null, false];
+        yield 'missing login is ignored' => [['id' => 123], null, false];
+        yield 'empty login is ignored' => [['id' => 123, 'login' => ''], null, false];
+    }
+
+    #[DataProvider('accountRecoveries')]
+    public function testAccountRecovery(array $account, ?int $retryStatus, bool $renamed): void
+    {
+        $user = new User();
+        $user->setId(123);
+        $user->setUsername('bob');
+        $userRepository = $this->createStub(UserRepository::class);
+        $userRepository->method('find')->willReturn($user);
+        $completed = 200 === $retryStatus;
+        $em = $this->createMock(EntityManager::class);
+        $em->expects($this->once())->method('isOpen')->willReturn(true);
+        $em->expects($renamed ? $this->once() : $this->never())->method('persist')->with($user);
+        $em->expects($this->exactly(($renamed ? 1 : 0) + ($completed ? 1 : 0)))->method('flush');
+        $doctrine = $this->createStub(Registry::class);
+        $doctrine->method('getManager')->willReturn($em);
+        $starRepository = $this->createMock(StarRepository::class);
+        $starRepository->expects($this->exactly($completed ? 2 : 0))->method('findAllByUser')->willReturn([]);
+        $starRepository->expects($this->never())->method('removeFromUser');
+        $repoRepository = $this->createMock(RepoRepository::class);
+        $repoRepository->expects($this->never())->method('find');
+        $responses = new MockHandler([
+            $this->getOKResponse(['resources' => ['core' => ['reset' => time() + 1000, 'limit' => 5000, 'remaining' => 5000]]]),
+            new Response(404, ['Content-Type' => 'application/json']),
+            function ($request) use ($account): Response {
+                $this->assertSame('/user/123', $request->getUri()->getPath());
+
+                return $this->getOKResponse($account);
+            },
+            ...(null === $retryStatus ? [] : [function ($request) use ($retryStatus): Response {
+                $this->assertSame('/users/new-bob/starred', $request->getUri()->getPath());
+
+                return new Response($retryStatus, ['Content-Type' => 'application/json'], 200 === $retryStatus ? '[]' : '{"message":"Unavailable"}');
+            }]),
+        ]);
+        $handler = new StarredReposSyncHandler($doctrine, $userRepository, $starRepository, $repoRepository, $this->getMockClient($responses), new NullLogger(), $this->createStub(\Predis\Client::class));
+
+        $this->assertTrue($handler(new StarredReposSync(123)));
+        $this->assertCount(0, $responses);
+        $this->assertNull($user->getRemovedAt());
+        $this->assertSame($renamed ? 'new-bob' : 'bob', $user->getUsername());
+    }
+
+    public static function paginationCases(): iterable
+    {
+        yield 'fresh first page' => [false, 1];
+        yield '304 restores cached first page and its next link' => [true, 1];
+        yield 'full last page does not need an empty page' => [false, 100];
+    }
+
+    #[DataProvider('paginationCases')]
+    public function testKnownFirstPageStillFollowsNextLinkBeforeCleaningStars(bool $cachedFirstPage, int $lastPageSize): void
+    {
+        $user = new User();
+        $user->setId(123);
+        $user->setUsername('bob');
+        $userRepository = $this->createStub(UserRepository::class);
+        $userRepository->method('find')->willReturn($user);
+        $em = $this->createMock(EntityManager::class);
+        $em->expects($this->once())->method('isOpen')->willReturn(true);
+        $em->expects($this->exactly(2))->method('flush');
+        $em->expects($this->exactly($lastPageSize))->method('persist')->with($this->callback(static fn ($star): bool => $star instanceof Star && $star->getRepo()->getId() >= 101));
+        $doctrine = $this->createStub(Registry::class);
+        $doctrine->method('getManager')->willReturn($em);
+        $currentStars = [...range(1, 100), 999];
+        $starRepository = $this->createMock(StarRepository::class);
+        $starRepository->expects($this->exactly(2))->method('findAllByUser')->willReturnOnConsecutiveCalls($currentStars, [...$currentStars, ...range(101, 100 + $lastPageSize)]);
+        $starRepository->expects($this->once())->method('removeFromUser')->with([100 => 999], 123);
+        $repoRepository = $this->createMock(RepoRepository::class);
+        $repoRepository->expects($this->exactly(100 + $lastPageSize))->method('find')->willReturnCallback(static function (int $id): Repo {
+            $repo = new Repo();
+            $repo->setId($id);
+            $repo->setUpdatedAt(new \DateTime());
+
+            return $repo;
+        });
+        $nextUrl = 'https://api.github.com/users/bob/starred?page=7&per_page=100';
+        $firstPage = $this->getOKResponse(array_map(static fn (int $id): array => ['id' => $id], range(1, 100)), ['Link' => '<' . $nextUrl . '>; rel="next"', 'ETag' => '"stars-v1"', 'Cache-Control' => 'max-age=0']);
+        $responses = new MockHandler([
+            ...($cachedFirstPage ? [$firstPage] : []),
+            $this->getOKResponse(['resources' => ['core' => ['reset' => time() + 1000, 'limit' => 5000, 'remaining' => 5000]]]),
+            $cachedFirstPage ? new Response(304) : $firstPage,
+            function ($request) use ($nextUrl, $lastPageSize): Response {
+                $this->assertSame($nextUrl, (string) $request->getUri());
+
+                return $this->getOKResponse(array_map(static fn (int $id): array => ['id' => $id], range(101, 100 + $lastPageSize)), ['Link' => '<https://api.github.com/users/bob/starred?page=1>; rel="prev"']);
+            },
+        ]);
+        $githubClient = $this->getMockClient($responses);
+        if ($cachedFirstPage) {
+            $githubClient->addCache(new ArrayAdapter());
+            $githubClient->user()->starred('bob', 1, 100);
+        }
+        $handler = new StarredReposSyncHandler($doctrine, $userRepository, $starRepository, $repoRepository, $githubClient, new NullLogger(), $this->createStub(\Predis\Client::class));
+
+        $this->assertTrue($handler(new StarredReposSync(123)));
+        $this->assertCount(0, $responses);
+    }
+
+    public function testEmptyAccountCleansStarsBetweenMessages(): void
+    {
+        $em = $this->createMock(EntityManager::class);
+        $em->expects($this->exactly(2))->method('isOpen')->willReturn(true);
+        $em->expects($this->exactly(2))->method('flush');
+        $em->expects($this->never())->method('persist');
+        $doctrine = $this->createStub(Registry::class);
+        $doctrine->method('getManager')->willReturn($em);
+        $user = new User();
+        $user->setId(123);
+        $user->setUsername('bob');
+        $userRepository = $this->createStub(UserRepository::class);
+        $userRepository->method('find')->willReturn($user);
+        $starRepository = $this->createMock(StarRepository::class);
+        $starRepository->expects($this->exactly(4))->method('findAllByUser')->willReturnOnConsecutiveCalls([555], [555], [], []);
+        $starRepository->expects($this->once())->method('removeFromUser')->with([555], 123);
+        $repoRepository = $this->createMock(RepoRepository::class);
+        $repoRepository->expects($this->never())->method('find');
+        $rateLimit = $this->getOKResponse(['resources' => ['core' => ['reset' => time() + 1000, 'limit' => 200, 'remaining' => 10]]]);
+        $emptyPage = $this->getOKResponse([]);
+        $responses = new MockHandler([$rateLimit, $emptyPage, $rateLimit, $emptyPage]);
+        $handler = new StarredReposSyncHandler($doctrine, $userRepository, $starRepository, $repoRepository, $this->getMockClient($responses), new NullLogger(), $this->createStub(\Predis\Client::class));
+
+        $this->assertTrue($handler->__invoke(new StarredReposSync(123)));
+        $this->assertTrue($handler->__invoke(new StarredReposSync(123)));
+        $this->assertCount(0, $responses);
+    }
+
+    public static function partialFailures(): iterable
+    {
+        yield 'later page fails' => [false];
+        yield 'flush fails' => [true];
+    }
+
+    #[DataProvider('partialFailures')]
+    public function testPartialImportDoesNotCleanStars(bool $failFlush): void
+    {
+        $em = $this->createMock(EntityManager::class);
+        $em->expects($this->once())->method('isOpen')->willReturn(true);
+        $em->expects($this->exactly(2))->method('persist');
+        $em->expects($this->once())->method('flush')->willReturnCallback(static function () use ($failFlush): void {
+            if ($failFlush) {
+                throw new \RuntimeException('Flush failed');
+            }
+        });
+        $doctrine = $this->createMock(Registry::class);
+        $doctrine->expects($this->once())->method('getManager')->willReturn($em);
+        $user = new User();
+        $user->setId(123);
+        $user->setUsername('bob');
+        $userRepository = $this->createMock(UserRepository::class);
+        $userRepository->expects($this->once())->method('find')->with(123)->willReturn($user);
+        $starRepository = $this->createMock(StarRepository::class);
+        $starRepository->expects($this->once())->method('findAllByUser')->with(123)->willReturn([555]);
+        $starRepository->expects($this->never())->method('removeFromUser');
+        $repoRepository = $this->createMock(RepoRepository::class);
+        $repoRepository->expects($this->once())->method('find')->with(666)->willReturn(null);
+        $rateLimit = $this->getOKResponse(['resources' => ['core' => ['reset' => time() + 1000, 'limit' => 200, 'remaining' => 10]]]);
+        $responses = new MockHandler([
+            $rateLimit,
+            $this->getOKResponse([[
+                'id' => 666,
+                'name' => 'banditore',
+                'full_name' => 'j0k3r/banditore',
+                'description' => 'banditore',
+                'homepage' => null,
+                'language' => 'PHP',
+                'owner' => ['avatar_url' => 'https://example.com/avatar.jpg'],
+            ]], ['Link' => '<https://api.github.com/users/bob/starred?page=2&per_page=100&sort=created&direction=desc>; rel="next"']),
+            new Response(500, ['Content-Type' => 'application/json'], '{"message":"Unavailable"}'),
+        ]);
+        $redisClient = $this->createMock(\Predis\Client::class);
+        $redisClient->expects($this->exactly($failFlush ? 1 : 2))->method('__call');
+        $handler = new StarredReposSyncHandler($doctrine, $userRepository, $starRepository, $repoRepository, $this->getMockClient($responses), new NullLogger(), $redisClient);
+
+        if ($failFlush) {
+            $this->expectException(\RuntimeException::class);
+            $this->expectExceptionMessageIsOrContains('Flush failed');
+        }
+        $this->assertTrue($handler->__invoke(new StarredReposSync(123)));
+    }
+
+    public function testConfirmedUnavailableUserIsPersistedAndNotScheduledAgain(): void
+    {
+        static::ensureKernelShutdown();
+        static::createClient();
+        $responses = new MockHandler([
+            $this->getOKResponse(['resources' => ['core' => ['reset' => time() + 1000, 'limit' => 5000, 'remaining' => 5000]]]),
+            new Response(404, ['Content-Type' => 'application/json']),
+            new Response(404, ['Content-Type' => 'application/json']),
+        ]);
+        self::getContainer()->set('banditore.client.github.test', $this->getMockClient($responses));
+        $repository = self::getContainer()->get(UserRepository::class);
+        $em = self::getContainer()->get('doctrine')->getManager();
+        $stars = self::getContainer()->get(StarRepository::class)->findAllByUser(123);
+        $this->assertContains(123, $repository->findAllToSync());
+
+        try {
+            $this->assertTrue(self::getContainer()->get(StarredReposSyncHandler::class)(new StarredReposSync(123)));
+            $em->clear();
+            $this->assertNotNull($repository->find(123)->getRemovedAt());
+            $this->assertNotContains(123, $repository->findAllToSync());
+            $this->assertSame($stars, self::getContainer()->get(StarRepository::class)->findAllByUser(123));
+            $this->assertCount(0, $responses);
+        } finally {
+            $repository->find(123)->setRemovedAt(null);
+            $em->flush();
+        }
     }
 
     public function testFunctionalConsumer(): void
@@ -566,9 +832,7 @@ class StarredReposSyncHandlerTest extends WebTestCase
                 'owner' => [
                     'avatar_url' => 'http://avatar.api/banditore.jpg',
                 ],
-            ]]),
-            // /rate_limit
-            $this->getOKResponse(['resources' => ['core' => ['reset' => time() + 1000, 'limit' => 200, 'remaining' => 10]]]),
+            ]], ['Link' => '<https://api.github.com/users/bob/starred?page=2&per_page=100&sort=created&direction=desc>; rel="next"']),
             // second /user/starred
             $this->getOKResponse([[
                 'description' => 'This is a test repo',
@@ -581,12 +845,6 @@ class StarredReposSyncHandlerTest extends WebTestCase
                     'avatar_url' => 'http://0.0.0.0/test.jpg',
                 ],
             ]]),
-            // /rate_limit
-            $this->getOKResponse(['resources' => ['core' => ['reset' => time() + 1000, 'limit' => 200, 'remaining' => 8]]]),
-            // third /user/starred will return empty response which means, we reached the last page
-            $this->getOKResponse([]),
-            // /rate_limit
-            $this->getOKResponse(['resources' => ['core' => ['reset' => time() + 1000, 'limit' => 200, 'remaining' => 6]]]),
         ]);
 
         $githubClient = $this->getMockClient($responses);
@@ -596,7 +854,15 @@ class StarredReposSyncHandlerTest extends WebTestCase
         // override factory to avoid real call to Github
         self::getContainer()->set('banditore.client.github.test', $githubClient);
 
-        $handler = self::getContainer()->get(StarredReposSyncHandler::class);
+        $handler = new StarredReposSyncHandler(
+            self::getContainer()->get('doctrine'),
+            self::getContainer()->get(UserRepository::class),
+            self::getContainer()->get(StarRepository::class),
+            self::getContainer()->get(RepoRepository::class),
+            $githubClient,
+            new NullLogger(),
+            self::getContainer()->get('snc_redis.app_cache')
+        );
 
         // before import
         $stars = self::getContainer()->get(StarRepository::class)->findAllByUser(123);
@@ -611,6 +877,8 @@ class StarredReposSyncHandlerTest extends WebTestCase
         $this->assertNotNull($repo, 'Imported repo with id 777 exists');
         $this->assertSame('j0k3r/banditore', $repo->getFullName(), 'Imported repo with id 777 exists');
 
+        $this->assertCount(0, $responses);
+
         // validate that `test/test` association got removed
         $stars = self::getContainer()->get(StarRepository::class)->findAllByUser(123);
         $this->assertCount(2, $stars, 'User 123 has 2 starred repos');
@@ -618,11 +886,11 @@ class StarredReposSyncHandlerTest extends WebTestCase
         $this->assertSame(777, $stars[1], 'User 123 has "j0k3r/banditore" starred repo');
     }
 
-    private function getOKResponse(array $body): Response
+    private function getOKResponse(array $body, array $headers = []): Response
     {
         return new Response(
             200,
-            ['Content-Type' => 'application/json'],
+            ['Content-Type' => 'application/json'] + $headers,
             (string) json_encode($body)
         );
     }
@@ -663,6 +931,7 @@ class StarredReposSyncHandlerTest extends WebTestCase
 
         $guzzleClient = new Client([
             'handler' => $clientHandler,
+            'http_errors' => false,
         ]);
 
         $httpClient = new Guzzle7Client($guzzleClient);
