@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "bade5829d0d3f8c18d9ede4e459dfcc1",
+    "content-hash": "dc0e449aaf41c55082895af8115c754f",
     "packages": [
         {
             "name": "brick/math",
@@ -68,32 +68,33 @@
         },
         {
             "name": "cache/adapter-common",
-            "version": "dev-psr-cache-v3",
+            "version": "3.0.0",
             "source": {
                 "type": "git",
-                "url": "https://github.com/j0k3r/adapter-common.git",
-                "reference": "b69d0ad510256d7cc46f49bb4c38217d616f52c0"
+                "url": "https://github.com/php-cache/adapter-common.git",
+                "reference": "f410d2747b7cdd099332bb4ee00c3fc44016e963"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/j0k3r/adapter-common/zipball/b69d0ad510256d7cc46f49bb4c38217d616f52c0",
-                "reference": "b69d0ad510256d7cc46f49bb4c38217d616f52c0",
+                "url": "https://api.github.com/repos/php-cache/adapter-common/zipball/f410d2747b7cdd099332bb4ee00c3fc44016e963",
+                "reference": "f410d2747b7cdd099332bb4ee00c3fc44016e963",
                 "shasum": ""
             },
             "require": {
-                "cache/tag-interop": "dev-psr-cache-v3",
-                "php": ">=7.4",
+                "cache/tag-interop": "^2.0",
+                "php": "^8.2",
                 "psr/cache": "^3.0",
                 "psr/log": "^3.0",
-                "psr/simple-cache": "^3.0"
+                "psr/simple-cache": "^2.0 || ^3.0"
             },
             "require-dev": {
-                "phpunit/phpunit": "^7.5.20 || ^9.5.10"
+                "cache/integration-tests": "^1.0@dev",
+                "phpunit/phpunit": "^11.5"
             },
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "1.1-dev"
+                    "dev-master": "3.0-dev"
                 }
             },
             "autoload": {
@@ -101,14 +102,7 @@
                     "Cache\\Adapter\\Common\\": ""
                 }
             },
-            "autoload-dev": {
-                "psr-4": {
-                    "Cache\\Adapter\\Common\\Tests\\": "Tests/"
-                },
-                "exclude-from-classmap": [
-                    "/Tests/"
-                ]
-            },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -125,39 +119,40 @@
                 }
             ],
             "description": "Common classes for PSR-6 adapters",
-            "homepage": "http://www.php-cache.com/en/latest/",
+            "homepage": "https://www.php-cache.com/en/latest/",
             "keywords": [
                 "cache",
                 "psr-6",
                 "tag"
             ],
             "support": {
-                "source": "https://github.com/j0k3r/adapter-common/tree/psr-cache-v3"
+                "source": "https://github.com/php-cache/adapter-common/tree/3.0.0"
             },
-            "time": "2025-09-30T09:00:47+00:00"
+            "time": "2026-08-20T01:59:23+00:00",
+            "published-time": "2026-08-20T02:24:21+00:00"
         },
         {
             "name": "cache/tag-interop",
-            "version": "dev-psr-cache-v3",
+            "version": "2.0.0",
             "source": {
                 "type": "git",
-                "url": "https://github.com/j0k3r/tag-interop.git",
-                "reference": "596ae51d0e79e64b2835ce9a106b5edc21d7ddfe"
+                "url": "https://github.com/php-cache/tag-interop.git",
+                "reference": "8e1319bc156f3402d93795a02d4df829131cd46b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/j0k3r/tag-interop/zipball/596ae51d0e79e64b2835ce9a106b5edc21d7ddfe",
-                "reference": "596ae51d0e79e64b2835ce9a106b5edc21d7ddfe",
+                "url": "https://api.github.com/repos/php-cache/tag-interop/zipball/8e1319bc156f3402d93795a02d4df829131cd46b",
+                "reference": "8e1319bc156f3402d93795a02d4df829131cd46b",
                 "shasum": ""
             },
             "require": {
-                "php": ">=7.4",
+                "php": "^8.2",
                 "psr/cache": "^3.0"
             },
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "1.1-dev"
+                    "dev-master": "2.0-dev"
                 }
             },
             "autoload": {
@@ -165,6 +160,7 @@
                     "Cache\\TagInterop\\": ""
                 }
             },
+            "notification-url": "https://packagist.org/downloads/",
             "license": [
                 "MIT"
             ],
@@ -175,7 +171,7 @@
                     "homepage": "https://github.com/nyholm"
                 },
                 {
-                    "name": "Nicolas Grekas ",
+                    "name": "Nicolas Grekas",
                     "email": "p@tchwork.com",
                     "homepage": "https://github.com/nicolas-grekas"
                 }
@@ -189,9 +185,11 @@
                 "tag"
             ],
             "support": {
-                "source": "https://github.com/j0k3r/tag-interop/tree/psr-cache-v3"
+                "issues": "https://github.com/php-cache/tag-interop/issues",
+                "source": "https://github.com/php-cache/tag-interop/tree/2.0.0"
             },
-            "time": "2025-09-30T08:44:05+00:00"
+            "time": "2026-08-18T14:56:14+00:00",
+            "published-time": "2026-08-18T15:01:18+00:00"
         },
         {
             "name": "clue/stream-filter",
@@ -13217,8 +13215,6 @@
     "aliases": [],
     "minimum-stability": "stable",
     "stability-flags": {
-        "cache/adapter-common": 20,
-        "cache/tag-interop": 20,
         "marcw/rss-writer": 20
     },
     "prefer-stable": false,
@@ -13227,5 +13223,5 @@
         "php": ">=8.4"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.9.0"
+    "plugin-api-version": "2.11.0"
 }

@@ -15,8 +15,8 @@
     },
     "require": {
         "php": ">=8.4",
-        "cache/adapter-common": "dev-psr-cache-v3",
-        "cache/tag-interop": "dev-psr-cache-v3",
+        "cache/adapter-common": "^3.0",
+        "cache/tag-interop": "^2.0",
         "doctrine/doctrine-bundle": "^3.4",
         "doctrine/doctrine-migrations-bundle": "^4.0.1",
         "doctrine/orm": "^3.5",
@@ -94,14 +94,6 @@
         {
             "type": "vcs",
             "url": "https://github.com/j0k3r/rss-writer"
-        },
-        {
-            "type": "vcs",
-            "url": "https://github.com/j0k3r/adapter-common"
-        },
-        {
-            "type": "vcs",
-            "url": "https://github.com/j0k3r/tag-interop"
         }
     ],
     "extra": {

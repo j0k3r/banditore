@@ -16,9 +16,9 @@ class CustomRedisCachePoolTest extends WebTestCase
         $redisStatus = new Status('OK');
         $cache = $this->createMock(ClientInterface::class);
 
-        $cache->expects($this->once())
+        $cache->expects($this->exactly(2))
             ->method('__call')
-            ->willReturn($redisStatus);
+            ->willReturnOnConsecutiveCalls(null, $redisStatus);
 
         $body = (string) json_encode([]);
 
@@ -41,9 +41,9 @@ class CustomRedisCachePoolTest extends WebTestCase
         $redisStatus = new Status('OK');
         $cache = $this->createMock(ClientInterface::class);
 
-        $cache->expects($this->once())
+        $cache->expects($this->exactly(2))
             ->method('__call')
-            ->willReturn($redisStatus);
+            ->willReturnOnConsecutiveCalls(null, $redisStatus);
 
         $response = new Response(404);
         $item = new CacheItem('superkey', true, [
@@ -59,8 +59,10 @@ class CustomRedisCachePoolTest extends WebTestCase
     {
         $cache = $this->createMock(ClientInterface::class);
 
-        $cache->expects($this->never())
-            ->method('__call');
+        $cache->expects($this->once())
+            ->method('__call')
+            ->with('get', ['superkey'])
+            ->willReturn(null);
 
         $body = (string) json_encode([
             'tag_name' => 'V1.1.0',
@@ -89,9 +91,9 @@ class CustomRedisCachePoolTest extends WebTestCase
         $redisStatus = new Status('OK');
         $cache = $this->createMock(ClientInterface::class);
 
-        $cache->expects($this->once())
+        $cache->expects($this->exactly(2))
             ->method('__call')
-            ->willReturn($redisStatus);
+            ->willReturnOnConsecutiveCalls(null, $redisStatus);
 
         $body = (string) json_encode([[
             'ref' => 'refs/tags/1.0.0',
@@ -132,9 +134,9 @@ class CustomRedisCachePoolTest extends WebTestCase
         $redisStatus = new Status('OK');
         $cache = $this->createMock(ClientInterface::class);
 
-        $cache->expects($this->once())
+        $cache->expects($this->exactly(2))
             ->method('__call')
-            ->willReturn($redisStatus);
+            ->willReturnOnConsecutiveCalls(null, $redisStatus);
 
         $body = (string) json_encode([[
             'name' => '2.0.1',
@@ -165,9 +167,9 @@ class CustomRedisCachePoolTest extends WebTestCase
         $redisStatus = new Status('OK');
         $cache = $this->createMock(ClientInterface::class);
 
-        $cache->expects($this->once())
+        $cache->expects($this->exactly(2))
             ->method('__call')
-            ->willReturn($redisStatus);
+            ->willReturnOnConsecutiveCalls(null, $redisStatus);
 
         $body = (string) json_encode([[
             'description' => 'banditore',
