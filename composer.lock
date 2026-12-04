@@ -128,8 +128,7 @@
             "support": {
                 "source": "https://github.com/php-cache/adapter-common/tree/3.0.0"
             },
-            "time": "2026-08-20T01:59:23+00:00",
-            "published-time": "2026-08-20T02:24:21+00:00"
+            "time": "2026-08-20T01:59:23+00:00"
         },
         {
             "name": "cache/tag-interop",
@@ -188,8 +187,7 @@
                 "issues": "https://github.com/php-cache/tag-interop/issues",
                 "source": "https://github.com/php-cache/tag-interop/tree/2.0.0"
             },
-            "time": "2026-08-18T14:56:14+00:00",
-            "published-time": "2026-08-18T15:01:18+00:00"
+            "time": "2026-08-18T14:56:14+00:00"
         },
         {
             "name": "clue/stream-filter",
@@ -11328,16 +11326,16 @@
         },
         {
             "name": "rector/rector",
-            "version": "2.8.5",
+            "version": "2.9.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/rectorphp/rector.git",
-                "reference": "bf2982e3e2b8dfbcb43e5589fa301431cb1e479e"
+                "reference": "8a06053cae42915224f9357566162ccb1076001a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/rectorphp/rector/zipball/bf2982e3e2b8dfbcb43e5589fa301431cb1e479e",
-                "reference": "bf2982e3e2b8dfbcb43e5589fa301431cb1e479e",
+                "url": "https://api.github.com/repos/rectorphp/rector/zipball/8a06053cae42915224f9357566162ccb1076001a",
+                "reference": "8a06053cae42915224f9357566162ccb1076001a",
                 "shasum": ""
             },
             "require": {
@@ -11373,7 +11371,7 @@
             ],
             "support": {
                 "issues": "https://github.com/rectorphp/rector/issues",
-                "source": "https://github.com/rectorphp/rector/tree/2.8.5"
+                "source": "https://github.com/rectorphp/rector/tree/2.9.2"
             },
             "funding": [
                 {
@@ -11381,7 +11379,7 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-14T23:24:35+00:00"
+            "time": "2026-11-24T23:34:02+00:00"
         },
         {
             "name": "sebastian/cli-parser",
@@ -13162,5 +13160,5 @@
         "ext-xmlwriter": "*"
     },
     "platform-dev": {},
-    "plugin-api-version": "2.11.0"
+    "plugin-api-version": "2.9.0"
 }
