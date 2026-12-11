@@ -1,0 +1,17 @@
+framework:
+    rate_limiter:
+        oauth:
+            policy: fixed_window
+            limit: 10
+            interval: '1 minute'
+        public_api:
+            policy: fixed_window
+            limit: 60
+            interval: '1 minute'
+
+when@test:
+    framework:
+        cache:
+            pools:
+                cache.rate_limiter:
+                    adapter: cache.adapter.array

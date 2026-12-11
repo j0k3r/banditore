@@ -40,6 +40,7 @@
         "symfony/monolog-bundle": "^4.0",
         "symfony/polyfill-apcu": "^1.0",
         "symfony/polyfill-php80": "^1.27",
+        "symfony/rate-limiter": "*",
         "symfony/runtime": "*",
         "symfony/security-bundle": "*",
         "symfony/translation": "*",
