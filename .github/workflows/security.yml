@@ -1,0 +1,51 @@
+name: Security audits
+
+on:
+  pull_request:
+    branches:
+      - master
+  push:
+    branches:
+      - master
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  composer-audit:
+    name: Composer audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+
+      - name: Audit locked PHP dependencies, including development packages
+        run: composer --no-plugins --no-scripts audit --locked --abandoned=fail --format=plain 2>&1 | tee composer-audit.txt
+
+      - name: Publish audit results, including ignored advisories
+        if: always() && hashFiles('composer-audit.txt') != ''
+        run: |
+          {
+            echo '## Composer audit (including ignored advisories)'
+            echo
+            echo 'A successful check does not mean zero vulnerabilities when advisory exceptions are configured.'
+            echo
+            echo '```text'
+            cat composer-audit.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
