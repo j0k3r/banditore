@@ -340,15 +340,22 @@ class DefaultControllerTest extends WebTestCase
         $this->assertTrue($star->isIgnoredInFeed());
     }
 
-    public function testDashboardPageTooHigh(): void
+    #[DataProvider('outOfRangeDashboardPages')]
+    public function testDashboardPageTooHigh(string $page): void
     {
         /** @var User */
         $user = self::getContainer()->get(UserRepository::class)->find(123);
 
         $this->client->loginUser($user);
-        $crawler = $this->client->request('GET', '/dashboard?page=20000');
+        $this->client->request('GET', '/dashboard?page=' . $page);
 
-        $this->assertResponseRedirects('/dashboard', 302);
+        $this->assertResponseStatusCodeSame(404);
+    }
+
+    public static function outOfRangeDashboardPages(): iterable
+    {
+        yield 'page above the application limit' => ['1001'];
+        yield 'integer overflow value' => ['999999999999999999999999999999999999'];
     }
 
     public function testDashboardBadPage(): void
