@@ -28,6 +28,8 @@ use Symfony\Contracts\Cache\ItemInterface;
 
 class DefaultController extends AbstractController
 {
+    private const MAX_DASHBOARD_PAGE = 1000;
+
     public function __construct(private readonly VersionRepository $repoVersion, private readonly int $diffInterval, private readonly RedisClient $redis, private readonly Security $security)
     {
     }
@@ -71,6 +73,15 @@ class DefaultController extends AbstractController
         $user = $this->getUser();
         $userId = $user->getId();
 
+        $page = filter_var(
+            $request->query->all()['page'] ?? 1,
+            \FILTER_VALIDATE_INT,
+            ['options' => ['min_range' => 1, 'max_range' => self::MAX_DASHBOARD_PAGE]]
+        );
+        if (false === $page) {
+            throw $this->createNotFoundException('Page is out of range.');
+        }
+
         // Pass the item total
         $paginator->setItemTotalCallback(fn () => $this->repoVersion->countForUser($userId, $user->getHidePrereleases()));
 
@@ -79,7 +90,7 @@ class DefaultController extends AbstractController
 
         // Paginate using the current page number
         try {
-            $pagination = $paginator->paginate((int) $request->query->get('page', '1'));
+            $pagination = $paginator->paginate($page);
         } catch (InvalidPageNumberException $e) {
             throw $this->createNotFoundException($e->getMessage());
         }
