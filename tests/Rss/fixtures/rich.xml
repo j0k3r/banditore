@@ -25,8 +25,8 @@
                   </td>
                   <td>
                      <b><a href="https://github.com/acme/project">acme/project</a></b>
-                     (<a href="https://example.org/?a=1&b=2">https://example.org/?a=1&b=2</a>)<br/>
-                     Un projet <b>utile</b> & Unicode : été 🚀<br/>
+                     (<a href="https://example.org/?a=1&amp;b=2">https://example.org/?a=1&amp;b=2</a>)<br/>
+                     Un projet <b>utile</b> &amp; Unicode : été 🚀<br/>
                      <p>#C++</p>
                   </td>
                </tr>
