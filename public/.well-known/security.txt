@@ -1,0 +1,4 @@
+Contact: https://github.com/j0k3r/banditore/security/advisories/new
+Expires: 2027-12-01T00:00:00Z
+Canonical: https://bandito.re/.well-known/security.txt
+Policy: https://github.com/j0k3r/banditore/security/policy
