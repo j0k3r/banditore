@@ -36,6 +36,7 @@
         "symfony/dotenv": "*",
         "symfony/expression-language": "*",
         "symfony/flex": "^2.5",
+        "symfony/html-sanitizer": "*",
         "symfony/monolog-bundle": "^4.0",
         "symfony/polyfill-apcu": "^1.0",
         "symfony/polyfill-php80": "^1.27",
