@@ -66,10 +66,10 @@ class VersionRepository extends ServiceEntityRepository
         // Sort using the covering index before loading release bodies and repository details.
         $query = $this->createQueryBuilder('v')
             ->select('v.id', 'v.createdAt')
-            ->innerJoin(Star::class, 's', 'WITH', 's.repo = v.repo')
+            ->innerJoin(Star::class, 's', 'ON', 's.repo = v.repo')
             ->where('s.user = :userId')->setParameter('userId', $userId)
-            ->orderBy('v.createdAt', 'desc')
-            ->addOrderBy('v.id', 'desc')
+            ->orderBy('v.createdAt', \SortDirection::Descending)
+            ->addOrderBy('v.id', \SortDirection::Descending)
             ->setFirstResult($offset)
             ->setMaxResults($length);
 
@@ -89,8 +89,8 @@ class VersionRepository extends ServiceEntityRepository
             ->innerJoin('r.stars', 's')
             ->where('s.user = :userId')->setParameter('userId', $userId)
             ->andWhere('v.id IN (:ids)')->setParameter('ids', array_column($versions, 'id'))
-            ->orderBy('v.createdAt', 'desc')
-            ->addOrderBy('v.id', 'desc')
+            ->orderBy('v.createdAt', \SortDirection::Descending)
+            ->addOrderBy('v.id', \SortDirection::Descending)
             ->getQuery()
             ->getArrayResult();
     }
@@ -107,7 +107,7 @@ class VersionRepository extends ServiceEntityRepository
     {
         $query = $this->createQueryBuilder('v')
             ->select('COUNT(v.id)')
-            ->innerJoin(Star::class, 's', 'WITH', 's.repo = v.repo')
+            ->innerJoin(Star::class, 's', 'ON', 's.repo = v.repo')
             ->where('s.user = :userId')->setParameter('userId', $userId);
 
         if ($hidePrereleases) {
@@ -125,11 +125,11 @@ class VersionRepository extends ServiceEntityRepository
         // Filter and paginate using the covering index before loading release bodies.
         $query = $this->createQueryBuilder('v')
             ->select('v.id', 'v.createdAt')
-            ->innerJoin(Star::class, 's', 'WITH', 's.repo = v.repo')
+            ->innerJoin(Star::class, 's', 'ON', 's.repo = v.repo')
             ->where('s.user = :userId')->setParameter('userId', $userId)
             ->andWhere('s.ignoredInFeed = :ignoredInFeed')->setParameter('ignoredInFeed', false)
-            ->orderBy('v.createdAt', 'desc')
-            ->addOrderBy('v.id', 'desc')
+            ->orderBy('v.createdAt', \SortDirection::Descending)
+            ->addOrderBy('v.id', \SortDirection::Descending)
             ->setFirstResult($offset)
             ->setMaxResults($length);
 
@@ -150,8 +150,8 @@ class VersionRepository extends ServiceEntityRepository
             ->where('s.user = :userId')->setParameter('userId', $userId)
             ->andWhere('s.ignoredInFeed = :ignoredInFeed')->setParameter('ignoredInFeed', false)
             ->andWhere('v.id IN (:ids)')->setParameter('ids', array_column($versions, 'id'))
-            ->orderBy('v.createdAt', 'desc')
-            ->addOrderBy('v.id', 'desc')
+            ->orderBy('v.createdAt', \SortDirection::Descending)
+            ->addOrderBy('v.id', \SortDirection::Descending)
             ->getQuery()
             ->getArrayResult();
     }
@@ -202,7 +202,7 @@ class VersionRepository extends ServiceEntityRepository
     {
         return $this->createQueryBuilder('v')
             ->select('v.createdAt')
-            ->orderBy('v.createdAt', 'desc')
+            ->orderBy('v.createdAt', \SortDirection::Descending)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();

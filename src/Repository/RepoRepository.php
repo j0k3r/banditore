@@ -68,7 +68,7 @@ class RepoRepository extends ServiceEntityRepository
                 WHERE v.repo = r.id) AS total'
             )
             ->groupBy('r.fullName', 'r.description', 'r.ownerAvatar', 'total')
-            ->orderBy('total', 'desc')
+            ->orderBy('total', \SortDirection::Descending)
             ->setMaxResults(5)
             ->getQuery()
             ->getArrayResult();

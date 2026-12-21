@@ -73,7 +73,7 @@ class StarRepository extends ServiceEntityRepository
             ->innerJoin('s.repo', 'r')
             ->where('s.user = :userId')->setParameter('userId', $userId)
             ->andWhere('s.ignoredInFeed = :ignoredInFeed')->setParameter('ignoredInFeed', true)
-            ->orderBy('r.fullName', 'ASC')
+            ->orderBy('r.fullName', \SortDirection::Ascending)
             ->getQuery()
             ->getArrayResult();
     }
