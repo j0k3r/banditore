@@ -13,7 +13,7 @@ use App\Rss\Writer\Extension\Core\Channel;
  */
 class RssWriter
 {
-    private \XMLWriter $xmlWriter;
+    private readonly \XMLWriter $xmlWriter;
 
     /**
      * @var array<class-string, callable>
@@ -27,21 +27,15 @@ class RssWriter
 
     private bool $flushEarly = false;
 
-    private bool $xmlIndent;
-
-    private string $xmlIndentString;
-
     /**
-     * @param array  $writers      An array of instances implementing WriterRegistererInterface
-     * @param bool   $indent       Toggle indentation on/off
-     * @param string $indentString Set string used for indenting
+     * @param array  $writers         An array of instances implementing WriterRegistererInterface
+     * @param bool   $xmlIndent       Toggle indentation on/off
+     * @param string $xmlIndentString Set string used for indenting
      */
-    public function __construct(array $writers = [], bool $indent = false, string $indentString = ' ')
+    public function __construct(array $writers = [], private readonly bool $xmlIndent = false, private readonly string $xmlIndentString = ' ')
     {
         $this->xmlWriter = new \XMLWriter();
         $this->xmlWriter->openMemory();
-        $this->xmlIndent = $indent;
-        $this->xmlIndentString = $indentString;
         foreach ($writers as $writer) {
             $this->registerWriter($writer);
         }
@@ -84,7 +78,7 @@ class RssWriter
     public function writeObject(mixed $object): void
     {
         if (!\is_object($object)) {
-            throw new \LogicException(\sprintf('%s::%s expects an object. %s given.', __CLASS__, __METHOD__, \gettype($object)));
+            throw new \LogicException(\sprintf('%s::%s expects an object. %s given.', self::class, __METHOD__, \gettype($object)));
         }
 
         $fqcn = $object::class;

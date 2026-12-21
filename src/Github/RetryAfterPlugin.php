@@ -14,10 +14,10 @@ use Symfony\Component\Clock\NativeClock;
 /**
  * Retry Markdown rendering only: this POST is read-only, unlike other GitHub POSTs.
  */
-final class RetryAfterPlugin implements Plugin
+final readonly class RetryAfterPlugin implements Plugin
 {
-    private const MAX_RETRIES = 2;
-    private const MAX_DELAY = 300;
+    private const int MAX_RETRIES = 2;
+    private const int MAX_DELAY = 300;
 
     public function __construct(private ClockInterface $clock = new NativeClock(), private LoggerInterface $logger = new NullLogger())
     {

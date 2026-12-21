@@ -28,7 +28,7 @@ use Symfony\Contracts\Cache\ItemInterface;
 
 class DefaultController extends AbstractController
 {
-    private const MAX_DASHBOARD_PAGE = 1000;
+    private const int MAX_DASHBOARD_PAGE = 1000;
 
     public function __construct(private readonly VersionRepository $repoVersion, private readonly int $diffInterval, private readonly RedisClient $redis, private readonly Security $security)
     {

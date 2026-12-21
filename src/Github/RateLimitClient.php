@@ -14,12 +14,12 @@ use Symfony\Component\Clock\NativeClock;
 final class RateLimitClient implements ClientInterface
 {
     // shortcut: snapshots can lag other workers by 30s; use shared limiting if quota contention becomes significant.
-    private const MAX_AGE = 30;
+    private const int MAX_AGE = 30;
 
     private ?int $remaining = null;
     private int $expiresAt = 0;
 
-    public function __construct(private ClientInterface $client, private ClockInterface $clock = new NativeClock())
+    public function __construct(private readonly ClientInterface $client, private readonly ClockInterface $clock = new NativeClock())
     {
     }
 

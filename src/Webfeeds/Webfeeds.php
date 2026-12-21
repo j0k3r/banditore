@@ -14,13 +14,13 @@ class Webfeeds
     /**
      * @var string|null
      */
-    #[Assert\Url]
+    #[Assert\Url(requireTld: false)]
     private $logo;
 
     /**
      * @var string|null
      */
-    #[Assert\Url]
+    #[Assert\Url(requireTld: false)]
     private $icon;
 
     /**

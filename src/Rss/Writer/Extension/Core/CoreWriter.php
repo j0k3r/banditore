@@ -12,8 +12,8 @@ class CoreWriter implements WriterRegistererInterface
     public function getRegisteredWriters(): array
     {
         return [
-            Channel::class => [$this, 'writeChannel'],
-            Item::class => [$this, 'writeItem'],
+            Channel::class => $this->writeChannel(...),
+            Item::class => $this->writeItem(...),
         ];
     }
 

@@ -88,8 +88,8 @@ services:
                 - '@App\Rss\Writer\Extension\Core\CoreWriter'
                 - '@App\Webfeeds\WebfeedsWriter'
                 - '@App\Rss\Writer\Extension\Atom\AtomWriter'
-            $indent: true
-            $indentString: '    '
+            $xmlIndent: true
+            $xmlIndentString: '    '
 
     App\Rss\Writer\Extension\Core\CoreWriter: ~
     App\Rss\Writer\Extension\Atom\AtomWriter: ~

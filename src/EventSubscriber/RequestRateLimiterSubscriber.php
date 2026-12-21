@@ -10,13 +10,13 @@ use Symfony\Component\HttpKernel\KernelEvents;
 use Symfony\Component\RateLimiter\RateLimiterFactoryInterface;
 
 #[AsEventListener(event: KernelEvents::REQUEST, priority: 10)]
-final class RequestRateLimiterSubscriber
+final readonly class RequestRateLimiterSubscriber
 {
     public function __construct(
         #[Target('oauth')]
-        private readonly RateLimiterFactoryInterface $oauthLimiter,
+        private RateLimiterFactoryInterface $oauthLimiter,
         #[Target('public_api')]
-        private readonly RateLimiterFactoryInterface $publicApiLimiter,
+        private RateLimiterFactoryInterface $publicApiLimiter,
     ) {
     }
 

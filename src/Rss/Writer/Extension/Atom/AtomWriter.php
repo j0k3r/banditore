@@ -17,7 +17,7 @@ class AtomWriter implements WriterRegistererInterface
     public function getRegisteredWriters(): array
     {
         return [
-            AtomLink::class => [$this, 'writeLink'],
+            AtomLink::class => $this->writeLink(...),
         ];
     }
 

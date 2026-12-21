@@ -8,24 +8,17 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 final class Channel
 {
-    /**
-     * @Assert\NotBlank
-     */
+    #[Assert\NotBlank]
     private ?string $title = null;
 
-    /**
-     * @Assert\NotBlank
-     *
-     * @Assert\Url
-     */
+    #[Assert\NotBlank]
+    #[Assert\Url(requireTld: false)]
     private ?string $link = null;
 
     private array $extensions = [];
     private array $items = [];
 
-    /**
-     * @Assert\NotBlank
-     */
+    #[Assert\NotBlank]
     private ?string $description = null;
 
     private ?string $language = null;

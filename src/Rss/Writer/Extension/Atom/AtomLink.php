@@ -15,16 +15,11 @@ use Symfony\Component\Validator\Constraints as Assert;
  */
 class AtomLink
 {
-    /**
-     * @Assert\NotBlank
-     *
-     * @Assert\Url
-     */
+    #[Assert\NotBlank]
+    #[Assert\Url(requireTld: false)]
     private ?string $href = null;
 
-    /**
-     * @Assert\Choice({"alternate", "enclosure", "related", "self", "via"})
-     */
+    #[Assert\Choice(choices: ['alternate', 'enclosure', 'related', 'self', 'via'])]
     private ?string $rel = null;
     private ?string $type = null;
 
