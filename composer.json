@@ -29,7 +29,7 @@
         "php-http/guzzle7-adapter": "^1.1",
         "predis/predis": "^3.2",
         "ramsey/uuid": "^4.0",
-        "sentry/sentry-symfony": "^5.0",
+        "sentry/sentry-symfony": "^6.0",
         "snc/redis-bundle": "^4.10",
         "symfony/amqp-messenger": "*",
         "symfony/asset": "*",
